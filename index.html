@@ -25,14 +25,17 @@ details ul{margin:6px 0 0;padding-left:1.2em;line-height:1.55}
 <body>
 <canvas id="c"></canvas>
 <video id="cam" playsinline muted></video>
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
 <div id="chip">✊ Đang dừng</div>
 <div id="bar">
   <div id="status">Bấm “Bật camera”, rồi <b>✋ mở bàn tay</b> để chạy, <b>✊ nắm tay</b> để dừng.</div>
   <button id="camBtn">📷 Bật camera</button>
   <button id="toggle">▶ Chạy</button>
   <button id="next">⏭ Đổi cảnh</button>
+  <button id="mus">🎵 Nhạc</button>
   <button id="fs">⛶ Toàn màn hình</button>
   <label>Màu <input id="hue" type="range" min="0" max="360" value="340"></label>
+  <label>Âm lượng <input id="vol" type="range" min="0" max="1" step="0.05" value="0.7"></label>
   <label>Tốc độ <input id="spd" type="range" min="0.6" max="3.5" step="0.1" value="1.8"></label>
   <details><summary>Danh sách cử chỉ tay</summary><ul>
     <li>✋ Mở bàn tay: chạy (đưa tay trái/phải đổi hướng xoay, lên/xuống nghiêng tim)</li>
@@ -87,6 +90,13 @@ for(let i=0;i<N;i++){
 const pos=new Float32Array(N*3);
 const ring=[];for(let i=0;i<RN;i++)ring.push({a:Math.random()*TAU,k:.55+Math.random()*.5,sp:.003+Math.random()*.008,j:Math.random()});
 
+/* ---------- music ---------- */
+const bgm=$("bgm");let musOn=false,musManual=false;bgm.volume=.7;
+function musPlay(){bgm.play().then(()=>{musOn=true;musManual=false;$("mus").textContent="🔊 Nhạc"}).catch(()=>{$("status").textContent="Chưa phát được nhạc. Bấm nút 🎵 Nhạc một lần, và kiểm tra file music.mp3 nằm cùng thư mục với trang."})}
+function musPause(){bgm.pause();musOn=false;$("mus").textContent="🎵 Nhạc"}
+$("mus").onclick=()=>{if(musOn){musManual=true;musPause()}else musPlay()};
+$("vol").oninput=e=>{bgm.volume=+e.target.value};
+bgm.addEventListener("error",()=>{$("status").textContent="Không tìm thấy file nhạc. Đặt tên file là music.mp3 và để cùng thư mục với trang."});
 /* ---------- state ---------- */
 let SPD=1.8;
 const AN=mobile?500:1000,amb=[],ambB=[[],[],[]];let ga=0;
@@ -97,7 +107,7 @@ const stars=[],shoots=[],neb=[{h:0,r:.6,rx:.28,ry:.22,sp:.035,a:0},{h:70,r:.5,rx
 for(let i=0;i<(mobile?120:280);i++)stars.push({x:Math.random(),y:Math.random(),z:Math.random(),tw:Math.random()*TAU,c:Math.random()<.3?(Math.random()-.5)*120:0});
 let running=false,energy=0,tl=0,yaw=0,steer=0,tiltT=0,tilt=0,seekTo=null,lastScene=0,
  scaleT=1,scaleV=1,squeezeT=0,squeeze=0,pulse=0,attrT=0,attr=0,ax=0,ay=0,gesture="none",last=performance.now(),chipTxt="";
-function setRunning(v,msg){running=v;$("toggle").textContent=v?"⏹ Dừng":"▶ Chạy";if(msg)$("status").textContent=msg}
+function setRunning(v,msg){if(v&&!musOn&&!musManual)musPlay();running=v;$("toggle").textContent=v?"⏹ Dừng":"▶ Chạy";if(msg)$("status").textContent=msg}
 function nextScene(){
  const now=performance.now();if(now-lastScene<1000)return;lastScene=now;
  let i=SC.findIndex(s=>s.t>(seekTo!==null?seekTo:tl)+.5);if(i<0)i=0;
