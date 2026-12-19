@@ -25,7 +25,11 @@ details ul{margin:6px 0 0;padding-left:1.2em;line-height:1.55}
 <body>
 <canvas id="c"></canvas>
 <video id="cam" playsinline muted></video>
-<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+<audio id="bgm" loop preload="metadata">
+  <source src="./music.mp3" type="audio/mpeg">
+  <source src="music.mp3" type="audio/mpeg">
+  <source src="./3%20Ph%E1%BA%A3i%206%20%C4%90%E1%BB%ABng.mp3" type="audio/mpeg">
+</audio>
 <div id="chip">✊ Đang dừng</div>
 <div id="bar">
   <div id="status">Bấm “Bật camera”, rồi <b>✋ mở bàn tay</b> để chạy, <b>✊ nắm tay</b> để dừng.</div>
@@ -91,12 +95,30 @@ const pos=new Float32Array(N*3);
 const ring=[];for(let i=0;i<RN;i++)ring.push({a:Math.random()*TAU,k:.55+Math.random()*.5,sp:.003+Math.random()*.008,j:Math.random()});
 
 /* ---------- music ---------- */
-const bgm=$("bgm");let musOn=false,musManual=false;bgm.volume=.7;
-function musPlay(){bgm.play().then(()=>{musOn=true;musManual=false;$("mus").textContent="🔊 Nhạc"}).catch(()=>{$("status").textContent="Chưa phát được nhạc. Bấm nút 🎵 Nhạc một lần, và kiểm tra file music.mp3 nằm cùng thư mục với trang."})}
+const bgm=$("bgm");let musOn=false,musManual=false;bgm.volume=0.7;
+function musPlay(){
+ const p=bgm.play();
+ if(!p)return;
+ p.then(()=>{
+  musOn=true;musManual=false;$("mus").textContent="🔊 Nhạc";
+ }).catch(err=>{
+  console.warn("bgm.play() failed:",err);
+  $("status").textContent="Chưa phát được nhạc. Bấm 🎵 Nhạc để thử lại, và kiểm tra file music.mp3 cùng thư mục với HTML.";
+ });
+}
 function musPause(){bgm.pause();musOn=false;$("mus").textContent="🎵 Nhạc"}
 $("mus").onclick=()=>{if(musOn){musManual=true;musPause()}else musPlay()};
-$("vol").oninput=e=>{bgm.volume=+e.target.value};
-bgm.addEventListener("error",()=>{$("status").textContent="Không tìm thấy file nhạc. Đặt tên file là music.mp3 và để cùng thư mục với trang."});
+$("vol").oninput=e=>{
+ const v=Number(e.target.value);
+ bgm.volume=v>1?clamp(v/100,0,1):clamp(isNaN(v)?0:v,0,1);
+};
+bgm.addEventListener("error",()=>{
+ const code=bgm.error?bgm.error.code:0;
+ const reason={1:"bị hủy tải",2:"lỗi mạng / 404 (không thấy file nhạc)",3:"lỗi giải mã (file MP3 hỏng)",4:"định dạng không hỗ trợ"}[code]||"không rõ";
+ console.error("Audio error:",code,reason,bgm.currentSrc);
+ $("status").textContent=`Lỗi nhạc (code ${code}: ${reason}). Đặt file music.mp3 (hoặc 3 Phải 6 Đừng.mp3) cùng thư mục với HTML.`;
+});
+
 /* ---------- state ---------- */
 let SPD=1.8;
 const AN=mobile?500:1000,amb=[],ambB=[[],[],[]];let ga=0;
